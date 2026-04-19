@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小红书内容创作工具 · HR视角讲真话</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: #f5f5f5;
+    color: #333;
+    min-height: 100vh;
+  }
+
+  /* ===== 顶部导航 ===== */
+  .header {
+    background: linear-gradient(135deg, #ff2442 0%, #ff6b81 100%);
+    color: white;
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 2px 12px rgba(255,36,66,0.3);
+  }
+  .header-logo {
+    width: 36px; height: 36px;
+    background: white;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+  .header h1 { font-size: 18px; font-weight: 700; }
+  .header p { font-size: 12px; opacity: 0.85; margin-top: 2px; }
+
+  /* ===== API配置条 ===== */
+  .api-bar {
+    background: #fff8f0;
+    border-bottom: 1px solid #ffe0b2;
+    padding: 10px 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .api-bar label { font-size: 13px; color: #888; white-space: nowrap; }
+  .api-bar select, .api-bar input {
+    height: 32px; padding: 0 10px;
+    border: 1px solid #ddd; border-radius: 6px;
+    font-size: 13px; outline: none;
+    background: white;
+  }
+  .api-bar select { width: 160px; }
+  .api-bar input[type="password"] { width: 260px; font-family: monospace; }
+  .api-bar input[type="text"] { width: 240px; }
+  .btn-api-test {
+    height: 32px; padding: 0 16px;
+    background: #ff2442; color: white;
+    border: none; border-radius: 6px;
+    font-size: 13px; cursor: pointer;
+    transition: background 0.2s;
+  }
+  .btn-api-test:hover { background: #e01d38; }
+  .api-status {
+    font-size: 12px; padding: 4px 10px;
+    border-radius: 4px; display: none;
+  }
+  .api-status.ok { background: #e8f5e9; color: #2e7d32; display: inline-block; }
+  .api-status.err { background: #fce4ec; color: #c62828; display: inline-block; }
+
+  /* ===== 主布局 ===== */
+  .main {
+    display: grid;
+    grid-template-columns: 420px 1fr;
+    gap: 0;
+    height: calc(100vh - 110px);
+  }
+
+  /* ===== 左侧输入面板 ===== */
+  .panel-left {
+    background: white;
+    border-right: 1px solid #eee;
+    overflow-y: auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .section-title {
+    font-size: 13px; font-weight: 600; color: #666;
+    text-transform: uppercase; letter-spacing: 0.5px;
+    margin-bottom: 8px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .section-title::before {
+    content: '';
+    width: 3px; height: 14px;
+    background: #ff2442;
+    border-radius: 2px;
+    display: inline-block;
+  }
+
+  /* 内容类型选择 */
+  .type-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .type-card {
+    border: 1.5px solid #eee;
+    border-radius: 8px;
+    padding: 10px 8px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s;
+    font-size: 12px;
+    color: #666;
+    line-height: 1.4;
+  }
+  .type-card .icon { font-size: 20px; display: block; margin-bottom: 4px; }
+  .type-card:hover { border-color: #ff2442; background: #fff5f6; }
+  .type-card.active {
+    border-color: #ff2442;
+    background: linear-gradient(135deg, #fff5f6, #fff);
+    color: #ff2442; font-weight: 600;
+    box-shadow: 0 2px 8px rgba(255,36,66,0.1);
+  }
+
+  /* 主题输入 */
+  .topic-input {
+    width: 100%; padding: 10px 14px;
+    border: 1.5px solid #eee; border-radius: 8px;
+    font-size: 14px; outline: none; resize: none;
+    font-family: inherit;
+    transition: border-color 0.2s;
+    min-height: 80px;
+  }
+  .topic-input:focus { border-color: #ff2442; }
+  .topic-input::placeholder { color: #bbb; }
+
+  /* 风格设置 */
+  .style-row {
+    display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+  }
+  .style-tag {
+    padding: 5px 12px;
+    border: 1.5px solid #eee;
+    border-radius: 20px;
+    font-size: 12px; cursor: pointer;
+    transition: all 0.2s; color: #666;
+    white-space: nowrap;
+  }
+  .style-tag:hover { border-color: #ff6b81; color: #ff6b81; }
+  .style-tag.active {
+    background: #ff2442; border-color: #ff2442;
+    color: white; font-weight: 600;
+  }
+
+  /* 长度和标签设置 */
+  .setting-row {
+    display: flex; gap: 12px; align-items: center;
+  }
+  .setting-row label { font-size: 13px; color: #888; white-space: nowrap; }
+  .setting-row select {
+    flex: 1; height: 34px; padding: 0 10px;
+    border: 1.5px solid #eee; border-radius: 6px;
+    font-size: 13px; outline: none;
+    transition: border-color 0.2s;
+  }
+  .setting-row select:focus { border-color: #ff2442; }
+
+  /* 关键标签输入 */
+  .tags-input {
+    width: 100%; padding: 8px 12px;
+    border: 1.5px solid #eee; border-radius: 6px;
+    font-size: 13px; outline: none;
+    font-family: inherit;
+    transition: border-color 0.2s;
+  }
+  .tags-input:focus { border-color: #ff2442; }
+
+  /* 生成按钮 */
+  .btn-generate {
+    width: 100%; height: 48px;
+    background: linear-gradient(135deg, #ff2442, #ff6b81);
+    color: white; border: none; border-radius: 10px;
+    font-size: 16px; font-weight: 700; cursor: pointer;
+    transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    box-shadow: 0 4px 12px rgba(255,36,66,0.3);
+  }
+  .btn-generate:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(255,36,66,0.4);
+  }
+  .btn-generate:active { transform: translateY(0); }
+  .btn-generate:disabled {
+    background: #ccc; cursor: not-allowed;
+    box-shadow: none; transform: none;
+  }
+
+  /* 模板快捷选择 */
+  .template-list {
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .template-item {
+    padding: 8px 12px;
+    background: #f8f8f8; border-radius: 6px;
+    cursor: pointer; font-size: 13px; color: #555;
+    transition: all 0.2s;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .template-item:hover { background: #fff5f6; color: #ff2442; }
+  .template-item .t-icon { font-size: 16px; }
+
+  /* ===== 右侧预览面板 ===== */
+  .panel-right {
+    background: #f0f0f0;
+    overflow-y: auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .preview-toolbar {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 10px;
+  }
+  .preview-toolbar h2 { font-size: 15px; color: #666; font-weight: 600; }
+  .copy-btns { display: flex; gap: 8px; }
+  .btn-copy {
+    padding: 7px 16px;
+    border: 1.5px solid #ddd; border-radius: 6px;
+    background: white; cursor: pointer;
+    font-size: 13px; color: #555;
+    transition: all 0.2s;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .btn-copy:hover { border-color: #ff2442; color: #ff2442; background: #fff5f6; }
+  .btn-copy.copied { background: #ff2442; border-color: #ff2442; color: white; }
+
+  /* 小红书卡片 */
+  .xhs-card {
+    background: white;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    max-width: 420px;
+    margin: 0 auto;
+    width: 100%;
+  }
+  .xhs-card-header {
+    background: linear-gradient(135deg, #ff2442 0%, #ff6b81 100%);
+    padding: 20px;
+    color: white;
+  }
+  .xhs-card-avatar {
+    width: 40px; height: 40px;
+    background: rgba(255,255,255,0.3);
+    border-radius: 50%; display: flex;
+    align-items: center; justify-content: center;
+    font-size: 20px; margin-bottom: 10px;
+  }
+  .xhs-card-title {
+    font-size: 18px; font-weight: 700;
+    line-height: 1.4; min-height: 28px;
+  }
+  .xhs-card-body {
+    padding: 20px;
+    font-size: 15px;
+    line-height: 1.9;
+    color: #333;
+    min-height: 200px;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .xhs-card-tags {
+    padding: 0 20px 20px;
+    display: flex; flex-wrap: wrap; gap: 8px;
+  }
+  .xhs-tag {
+    background: #fff5f6; color: #ff2442;
+    padding: 4px 10px; border-radius: 20px;
+    font-size: 13px;
+  }
+  .xhs-card-footer {
+    padding: 12px 20px;
+    border-top: 1px solid #f5f5f5;
+    display: flex; gap: 20px; color: #999; font-size: 13px;
+  }
+  .xhs-stat { display: flex; align-items: center; gap: 4px; }
+
+  /* 纯文本预览 */
+  .text-preview {
+    background: white; border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    max-width: 620px; margin: 0 auto; width: 100%;
+  }
+  .text-preview h3 { font-size: 14px; color: #999; margin-bottom: 12px; }
+  .text-preview pre {
+    font-family: inherit; font-size: 14px;
+    line-height: 1.8; color: #333;
+    white-space: pre-wrap; word-break: break-word;
+    background: #fafafa; padding: 16px;
+    border-radius: 8px; min-height: 100px;
+    border: 1px dashed #eee;
+  }
+
+  /* 加载状态 */
+  .loading-overlay {
+    display: none;
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.3);
+    z-index: 1000;
+    align-items: center; justify-content: center;
+    flex-direction: column; gap: 16px;
+  }
+  .loading-overlay.show { display: flex; }
+  .loading-card {
+    background: white; border-radius: 16px;
+    padding: 32px 40px; text-align: center;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+  }
+  .loading-spinner {
+    width: 48px; height: 48px;
+    border: 4px solid #f0f0f0;
+    border-top-color: #ff2442;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 16px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { font-size: 15px; color: #666; }
+  .loading-sub { font-size: 13px; color: #bbb; margin-top: 6px; }
+
+  /* 提示消息 */
+  .toast {
+    position: fixed; top: 80px; left: 50%; transform: translateX(-50%);
+    padding: 10px 20px; border-radius: 8px;
+    font-size: 14px; color: white;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+    z-index: 2000; display: none;
+    animation: fadeInDown 0.3s ease;
+  }
+  .toast.show { display: block; }
+  .toast.success { background: #4caf50; }
+  .toast.error { background: #f44336; }
+  @keyframes fadeInDown {
+    from { opacity: 0; transform: translateX(-50%) translateY(-10px); }
+    to { opacity: 1; transform: translateX(-50%) translateY(0); }
+  }
+
+  /* 空状态 */
+  .empty-state {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 60px 20px; color: #bbb; text-align: center;
+    gap: 12px;
+  }
+  .empty-state .big-icon { font-size: 64px; line-height: 1; }
+  .empty-state p { font-size: 15px; }
+  .empty-state small { font-size: 13px; }
+
+  /* 字数统计 */
+  .char-count {
+    font-size: 12px; color: #bbb;
+    text-align: right; margin-top: 4px;
+  }
+
+  /* 响应式 */
+  @media (max-width: 900px) {
+    .main { grid-template-columns: 1fr; height: auto; }
+    .panel-right { min-height: 500px; }
+    .api-bar { padding: 10px 16px; }
+    .panel-left { padding: 16px; }
+    .header { padding: 14px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 顶部 -->
+<div class="header">
+  <div class="header-logo">??</div>
+  <div>
+    <h1>小红书内容创作工具</h1>
+    <p>HR视角讲真话 · 专属创作助手</p>
+  </div>
+</div>
+
+<!-- API 配置条 -->
+<div class="api-bar">
+  <label>AI模型</label>
+  <select id="aiProvider" onchange="toggleProvider()">
+    <option value="hunyuan">腾讯混元</option>
+    <option value="openai">OpenAI / 其他兼容接口</option>
+    <option value="local">本地模式（无需API）</option>
+  </select>
+  <label>API Key</label>
+  <input type="password" id="apiKey" placeholder="填入你的 API Key" />
+  <div id="customUrlRow" style="display:none; gap:8px; align-items:center;">
+    <label>接口地址</label>
+    <input type="text" id="customUrl" placeholder="https://..." style="width:220px" />
+  </div>
+  <button class="btn-api-test" onclick="testApi()">?? 测试连接</button>
+  <span class="api-status" id="apiStatus"></span>
+</div>
+
+<!-- 主体 -->
+<div class="main">
+  <!-- 左侧输入 -->
+  <div class="panel-left">
+    
+    <!-- 1. 内容类型 -->
+    <div>
+      <div class="section-title">内容类型</div>
+      <div class="type-grid">
+        <div class="type-card active" data-type="opinion" onclick="selectType(this)">
+          <span class="icon">??</span>职场观点<br/>干货分享
+        </div>
+        <div class="type-card" data-type="story" onclick="selectType(this)">
+          <span class="icon">??</span>真实案例<br/>故事叙述
+        </div>
+        <div class="type-card" data-type="tips" onclick="selectType(this)">
+          <span class="icon">??</span>实用技巧<br/>清单攻略
+        </div>
+        <div class="type-card" data-type="debate" onclick="selectType(this)">
+          <span class="icon">??</span>正反辩证<br/>两面分析
+        </div>
+        <div class="type-card" data-type="qa" onclick="selectType(this)">
+          <span class="icon">?</span>问答解惑<br/>常见误区
+        </div>
+        <div class="type-card" data-type="policy" onclick="selectType(this)">
+          <span class="icon">??</span>政策解读<br/>法规科普
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. 主题输入 -->
+    <div>
+      <div class="section-title">主题 / 关键词</div>
+      <textarea 
+        class="topic-input" 
+        id="topicInput"
+        placeholder="例如：HR到底是站公司还是站员工？社保断缴有哪些影响？面试被拒真实原因……"
+        oninput="updateCharCount()"
+      ></textarea>
+      <div class="char-count" id="charCount">0 / 200字</div>
+    </div>
+
+    <!-- 3. 语气风格 -->
+    <div>
+      <div class="section-title">语气风格</div>
+      <div class="style-row">
+        <span class="style-tag active" data-style="honest" onclick="selectStyle(this)">直言不讳</span>
+        <span class="style-tag" data-style="warm" onclick="selectStyle(this)">温暖共情</span>
+        <span class="style-tag" data-style="sharp" onclick="selectStyle(this)">犀利点评</span>
+        <span class="style-tag" data-style="calm" onclick="selectStyle(this)">理性冷静</span>
+        <span class="style-tag" data-style="funny" onclick="selectStyle(this)">轻松幽默</span>
+      </div>
+    </div>
+
+    <!-- 4. 设置 -->
+    <div>
+      <div class="section-title">输出设置</div>
+      <div class="setting-row">
+        <label>笔记长度</label>
+        <select id="lengthSel">
+          <option value="short">简短（300字内）</option>
+          <option value="medium" selected>标准（500-700字）</option>
+          <option value="long">详细（800-1000字）</option>
+        </select>
+      </div>
+      <div class="setting-row" style="margin-top:10px;">
+        <label>话题标签</label>
+        <select id="tagCount">
+          <option value="5">5个标签</option>
+          <option value="8" selected>8个标签</option>
+          <option value="12">12个标签</option>
+        </select>
+      </div>
+      <div style="margin-top:10px;">
+        <div class="section-title" style="margin-bottom:6px;">补充关键词（可选）</div>
+        <input class="tags-input" id="extraKeywords" type="text" placeholder="用逗号分隔，如：社保、劳动法、面试" />
+      </div>
+    </div>
+
+    <!-- 5. 快捷模板 -->
+    <div>
+      <div class="section-title">?? 快捷话题模板</div>
+      <div class="template-list">
+        <div class="template-item" onclick="useTemplate('HR到底是站公司还是员工？我做了16年HR来说真话', 'opinion', 'honest')">
+          <span class="t-icon">??</span>HR站队问题（互动高）
+        </div>
+        <div class="template-item" onclick="useTemplate('社保断缴1个月，这些影响你必须知道', 'policy', 'calm')">
+          <span class="t-icon">??</span>社保断缴科普
+        </div>
+        <div class="template-item" onclick="useTemplate('面试被拒的真实原因，HR不会直说的潜台词', 'opinion', 'honest')">
+          <span class="t-icon">??</span>面试被拒真相
+        </div>
+        <div class="template-item" onclick="useTemplate('离职时HR说的这些话，哪些是真的哪些是套路', 'debate', 'sharp')">
+          <span class="t-icon">??</span>离职套路识别
+        </div>
+        <div class="template-item" onclick="useTemplate('试用期被辞退，你的权益有哪些？', 'policy', 'warm')">
+          <span class="t-icon">??</span>试用期权益科普
+        </div>
+        <div class="template-item" onclick="useTemplate('年终奖到底算不算工资？HR角度的真实解答', 'qa', 'honest')">
+          <span class="t-icon">??</span>年终奖法律常识
+        </div>
+      </div>
+    </div>
+
+    <!-- 生成按钮 -->
+    <button class="btn-generate" id="btnGenerate" onclick="generate()">
+      ? 生成小红书笔记
+    </button>
+
+  </div>
+
+  <!-- 右侧预览 -->
+  <div class="panel-right">
+    <div class="preview-toolbar">
+      <h2>?? 预览</h2>
+      <div class="copy-btns">
+        <button class="btn-copy" id="btnCopyAll" onclick="copyContent('all')" disabled>
+          ?? 复制全文
+        </button>
+        <button class="btn-copy" id="btnCopyTags" onclick="copyContent('tags')" disabled>
+          ??? 复制标签
+        </button>
+      </div>
+    </div>
+
+    <!-- 空状态 -->
+    <div class="empty-state" id="emptyState">
+      <div class="big-icon">??</div>
+      <p>输入主题，点击「生成」</p>
+      <small>AI 将帮你写好笔记正文并自动排版</small>
+    </div>
+
+    <!-- 卡片预览 -->
+    <div id="previewArea" style="display:none;">
+      <!-- 小红书风格卡片 -->
+      <div class="xhs-card">
+        <div class="xhs-card-header">
+          <div class="xhs-card-avatar">?????</div>
+          <div class="xhs-card-title" id="previewTitle">标题</div>
+        </div>
+        <div class="xhs-card-body" id="previewBody"></div>
+        <div class="xhs-card-tags" id="previewTags"></div>
+        <div class="xhs-card-footer">
+          <span class="xhs-stat">?? 点赞</span>
+          <span class="xhs-stat">? 收藏</span>
+          <span class="xhs-stat">?? 评论</span>
+        </div>
+      </div>
+
+      <!-- 纯文本复制区 -->
+      <div class="text-preview" style="margin-top:16px;">
+        <h3>?? 复制文本（含标签）</h3>
+        <pre id="textForCopy"></pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 加载遮罩 -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loading-card">
+    <div class="loading-spinner"></div>
+    <div class="loading-text">AI 正在创作中...</div>
+    <div class="loading-sub" id="loadingSub">分析主题，构建观点结构</div>
+  </div>
+</div>
+
+<!-- Toast提示 -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ========== 状态 ==========
+let currentType = 'opinion';
+let currentStyle = 'honest';
+let generatedContent = { title: '', body: '', tags: [] };
+
+// ========== 初始化 ==========
+window.onload = function() {
+  // 从localStorage恢复API Key
+  const savedKey = localStorage.getItem('xhs_api_key');
+  const savedProvider = localStorage.getItem('xhs_provider');
+  if (savedKey) document.getElementById('apiKey').value = savedKey;
+  if (savedProvider) {
+    document.getElementById('aiProvider').value = savedProvider;
+    toggleProvider();
+  }
+};
+
+// ========== UI交互 ==========
+function selectType(el) {
+  document.querySelectorAll('.type-card').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  currentType = el.dataset.type;
+}
+
+function selectStyle(el) {
+  document.querySelectorAll('.style-tag').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  currentStyle = el.dataset.style;
+}
+
+function useTemplate(topic, type, style) {
+  document.getElementById('topicInput').value = topic;
+  updateCharCount();
+  // 设置类型
+  document.querySelectorAll('.type-card').forEach(c => {
+    c.classList.toggle('active', c.dataset.type === type);
+  });
+  currentType = type;
+  // 设置风格
+  document.querySelectorAll('.style-tag').forEach(t => {
+    t.classList.toggle('active', t.dataset.style === style);
+  });
+  currentStyle = style;
+  // 聚焦生成按钮
+  document.getElementById('btnGenerate').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function updateCharCount() {
+  const len = document.getElementById('topicInput').value.length;
+  document.getElementById('charCount').textContent = `${len} / 200字`;
+}
+
+function toggleProvider() {
+  const p = document.getElementById('aiProvider').value;
+  document.getElementById('customUrlRow').style.display = p === 'openai' ? 'flex' : 'none';
+  localStorage.setItem('xhs_provider', p);
+}
+
+function showToast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast show ${type}`;
+  setTimeout(() => t.className = 'toast', 2500);
+}
+
+// ========== API测试 ==========
+async function testApi() {
+  const provider = document.getElementById('aiProvider').value;
+  const apiKey = document.getElementById('apiKey').value.trim();
+  const statusEl = document.getElementById('apiStatus');
+
+  if (provider === 'local') {
+    statusEl.className = 'api-status ok';
+    statusEl.textContent = '? 本地模式，无需API';
+    return;
+  }
+
+  if (!apiKey) {
+    showToast('请先填入 API Key', 'error');
+    return;
+  }
+
+  statusEl.className = 'api-status';
+  statusEl.textContent = '测试中...';
+  statusEl.style.display = 'inline-block';
+
+  try {
+    const endpoint = getEndpoint();
+    const resp = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${apiKey}`
+      },
+      body: JSON.stringify({
+        model: getModel(),
+        messages: [{ role: 'user', content: '你好' }],
+        max_tokens: 10
+      })
+    });
+
+    if (resp.ok) {
+      statusEl.className = 'api-status ok';
+      statusEl.textContent = '? 连接成功';
+      localStorage.setItem('xhs_api_key', apiKey);
+      showToast('API 连接成功！', 'success');
+    } else {
+      const err = await resp.json();
+      statusEl.className = 'api-status err';
+      statusEl.textContent = `? ${err.error?.message || '连接失败'}`;
+    }
+  } catch(e) {
+    statusEl.className = 'api-status err';
+    statusEl.textContent = '? 网络错误';
+    showToast('连接失败，请检查网络或API Key', 'error');
+  }
+}
+
+function getEndpoint() {
+  const provider = document.getElementById('aiProvider').value;
+  if (provider === 'hunyuan') return 'https://api.hunyuan.cloud.tencent.com/v1/chat/completions';
+  if (provider === 'openai') {
+    const url = document.getElementById('customUrl').value.trim();
+    return url || 'https://api.openai.com/v1/chat/completions';
+  }
+  return '';
+}
+
+function getModel() {
+  const provider = document.getElementById('aiProvider').value;
+  if (provider === 'hunyuan') return 'hunyuan-turbos-latest';
+  return 'gpt-3.5-turbo';
+}
+
+// ========== Prompt构建 ==========
+const TYPE_PROMPTS = {
+  opinion: '写一篇「HR职场观点」类型的小红书笔记，要有鲜明立场和个人判断，开头抛出观点，中间用案例或数据支撑，结尾总结升华，引发读者共鸣',
+  story:   '写一篇「真实案例故事」类型的小红书笔记，要有具体的人物场景和事件经过，细节真实可信，故事有转折和启示，让读者代入感强',
+  tips:    '写一篇「实用技巧清单」类型的小红书笔记，用数字清单格式（1. 2. 3.），条目清晰，每条都有具体可操作的建议，读者能立刻用上',
+  debate:  '写一篇「两面分析辩证」类型的小红书笔记，先说常见观点，再说反面证据，最后给出平衡的结论，逻辑清晰，不走极端',
+  qa:      '写一篇「问答解惑」类型的小红书笔记，先说清楚这个问题为什么让人困惑，然后逐步拆解，语言通俗易懂，打破认知误区',
+  policy:  '写一篇「政策/法规科普」类型的小红书笔记，把枯燥的政策用大白话说清楚，结合实际场景举例，告诉读者"这对我意味着什么"'
+};
+
+const STYLE_PROMPTS = {
+  honest:  '语气直接、说真话、不避讳、有担当，有时会说"很多HR不会告诉你的是..."',
+  warm:    '语气温暖、共情强、像朋友聊天，多用"我理解你的感受""相信我..."',
+  sharp:   '语气犀利、点评辛辣、不废话、直击要害，会说"说白了就是..."',
+  calm:    '语气理性、客观中立、用数据和逻辑说话，少情绪、多分析',
+  funny:   '语气轻松、偶尔幽默自嘲、有梗有笑点，但干货不减分'
+};
+
+const LENGTH_WORD = { short: '250-300字', medium: '500-650字', long: '800-1000字' };
+
+function buildPrompt(topic) {
+  const typeP = TYPE_PROMPTS[currentType];
+  const styleP = STYLE_PROMPTS[currentStyle];
+  const length = LENGTH_WORD[document.getElementById('lengthSel').value];
+  const tagCount = document.getElementById('tagCount').value;
+  const extra = document.getElementById('extraKeywords').value.trim();
+
+  return `你是"HR视角讲真话"小红书账号的创作者，从业20年的资深HR，专注从打工人视角讲行业通识，强调逻辑自洽和分寸感，不站边、讲真话。
+
+账号人设要求：
+- 说真话、有原则，不为公司或员工无条件站队
+- 有具体经验和案例支撑，不泛泛而谈
+- 语言接地气，能让普通打工人看懂
+- 敢说别人不说的，但有分寸、不煽情不激进
+
+任务：${typeP}
+语气风格：${styleP}
+主题：${topic}${extra ? '\n补充关键词：' + extra : ''}
+字数要求：正文${length}
+
+输出格式（严格按照此格式，不要添加额外说明）：
+【标题】
+（15字以内，有吸引力，可以用疑问句或反转）
+
+【正文】
+（用小红书风格排版：
+- 开头用1-2个emoji吸引注意
+- 正文每1-2段之间用空行分开
+- 适当使用emoji辅助表达（不要过多，每段1-2个即可）
+- 重点内容可以加 ? 或 → 符号
+- 结尾加互动引导语，如"你遇到过这种情况吗？"）
+
+【话题标签】
+（${tagCount}个，格式：#标签名 用空格分隔，包含：行业大标签2个 + 具体内容标签 + 人群标签）`;
+}
+
+// ========== 本地模式模拟 ==========
+const LOCAL_TEMPLATES = {
+  opinion: (topic) => `?? 说说我的真实看法
+
+关于"${topic}"，做了这么多年HR，有些话我必须说清楚。
+
+? 很多人以为HR是公司的"爪牙"，其实不准确。
+HR的职责是维持组织运转的规则，规则本身才是中立的。
+
+但说句实话——当规则对员工不利的时候，大多数HR不会主动帮你争取权益。不是坏人，是职责边界。
+
+→ 所以普通打工人该怎么做？
+1. 不要依赖HR帮你争权利，那是劳动仲裁的事
+2. 了解基本劳动法，才是你最好的护身符  
+3. 遇到真正懂法的HR，那是你的运气，不是常态
+
+我不是在为HR洗白，也不是在骂公司。
+说实话就是：在职场上，每个角色都有自己的立场和局限。
+
+你遇到过让你印象深刻的HR吗？评论区聊聊??`,
+  
+  tips: (topic) => `?? 整理了一下关于「${topic}」
+
+干货来了，建议收藏——
+
+① 第一点
+很多人忽视这个细节，其实这里有坑。具体来说就是……要做到这一点，你需要……
+
+② 第二点  
+这是大多数人踩过的坑。从HR角度看，我们见过太多人因为这个吃亏……
+
+③ 第三点
+最关键的一条。如果你只能记一条，记这个……
+
+④ 第四点
+这点很反直觉，但确实是真的……
+
+? 特别提醒
+不要相信网上那些"包过""保成功"的说法，职场上没有捷径，但有的弯路完全可以不走。
+
+这些都是我在工作中真实见过的案例总结，如果对你有用，记得收藏?
+
+有疑问的在评论区提，我看到会回～`,
+
+  policy: (topic) => `?? ${topic}，说人话版本来了
+
+每次看到这个话题，评论区总有一堆困惑。今天用大白话说清楚。
+
+?? 先搞清楚一个基础问题
+很多人对这件事有个根本性的误解：以为……其实规定是……
+
+? 对你意味着什么？
+? 情况一：如果你是……那么……
+? 情况二：如果你是……那么……
+? 情况三：特殊情况……
+
+→ 操作建议
+1. 第一步先确认……
+2. 然后查一下……
+3. 如果有争议，可以……
+
+?? 常见误区
+不少人以为……但实际上法规是这样规定的……
+
+政策这东西，官方文件看起来绕，但逻辑其实很清晰。搞懂了，心里有底，不容易被忽悠。
+
+有具体情况想问的，评论区说，我尽量回??`
+};
+
+function generateLocalContent(topic) {
+  const fn = LOCAL_TEMPLATES[currentType] || LOCAL_TEMPLATES['opinion'];
+  const body = fn(topic);
+  
+  const titles = {
+    opinion: `关于"${topic.slice(0, 12)}"，HR说真话`,
+    story: `亲眼见过的${topic.slice(0, 10)}案例`,
+    tips: `${topic.slice(0, 12)}避坑指南`,
+    debate: `${topic.slice(0, 10)}？两面都给你说`,
+    qa: `${topic.slice(0, 12)}？很多人搞错了`,
+    policy: `${topic.slice(0, 10)}，用人话说清楚`
+  };
+
+  const tagSets = {
+    opinion: ['#职场真话', '#HR说', '#打工人', '#职场干货', '#人力资源', '#劳动权益', '#职场经验', '#上班族'],
+    story:   ['#职场故事', '#HR视角', '#真实案例', '#打工人', '#职场经历', '#人生经验', '#上班那些事', '#职场感悟'],
+    tips:    ['#职场攻略', '#干货分享', '#HR建议', '#打工人必看', '#职场技巧', '#实用技能', '#职场成长', '#避坑指南'],
+    debate:  ['#职场辩论', '#HR观点', '#两面看', '#打工人思考', '#职场逻辑', '#理性分析', '#职场现实', '#深度思考'],
+    qa:      ['#职场答疑', '#HR解答', '#劳动法', '#打工人须知', '#职场常识', '#权益科普', '#人力资源知识', '#职场误区'],
+    policy:  ['#劳动法科普', '#社保知识', '#HR科普', '#打工人必知', '#劳动权益', '#职场法律', '#人力资源', '#政策解读']
+  };
+
+  return {
+    title: titles[currentType] || `关于${topic.slice(0,12)}`,
+    body: body,
+    tags: (tagSets[currentType] || tagSets['opinion']).slice(0, parseInt(document.getElementById('tagCount').value))
+  };
+}
+
+// ========== AI调用 ==========
+async function callAI(prompt) {
+  const provider = document.getElementById('aiProvider').value;
+  const apiKey = document.getElementById('apiKey').value.trim();
+  const endpoint = getEndpoint();
+
+  const resp = await fetch(endpoint, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${apiKey}`
+    },
+    body: JSON.stringify({
+      model: getModel(),
+      messages: [
+        {
+          role: 'system',
+          content: '你是一个专业的小红书内容创作者，擅长写职场HR类内容，文字接地气、有观点、有温度。'
+        },
+        { role: 'user', content: prompt }
+      ],
+      max_tokens: 1500,
+      temperature: 0.8
+    })
+  });
+
+  if (!resp.ok) {
+    const err = await resp.json();
+    throw new Error(err.error?.message || `API请求失败: ${resp.status}`);
+  }
+
+  const data = await resp.json();
+  return data.choices[0].message.content;
+}
+
+function parseAIResponse(text) {
+  const titleMatch = text.match(/【标题】\s*\n([\s\S]*?)(?=\n【正文】)/);
+  const bodyMatch = text.match(/【正文】\s*\n([\s\S]*?)(?=\n【话题标签】)/);
+  const tagsMatch = text.match(/【话题标签】\s*\n([\s\S]*?)$/);
+
+  const title = titleMatch ? titleMatch[1].trim() : '精彩笔记';
+  const body = bodyMatch ? bodyMatch[1].trim() : text;
+  const tagsRaw = tagsMatch ? tagsMatch[1].trim() : '';
+  const tags = tagsRaw
+    .split(/\s+/)
+    .map(t => t.trim())
+    .filter(t => t.startsWith('#') && t.length > 1)
+    .slice(0, parseInt(document.getElementById('tagCount').value));
+
+  return { title, body, tags };
+}
+
+// ========== 主生成逻辑 ==========
+const loadingMsgs = [
+  '分析主题，构建内容框架...',
+  '从HR视角提炼核心观点...',
+  '加入案例和细节...',
+  '优化小红书排版格式...',
+  '生成话题标签...'
+];
+
+async function generate() {
+  const topic = document.getElementById('topicInput').value.trim();
+  if (!topic) {
+    showToast('请先输入主题或关键词', 'error');
+    document.getElementById('topicInput').focus();
+    return;
+  }
+
+  const provider = document.getElementById('aiProvider').value;
+  const apiKey = document.getElementById('apiKey').value.trim();
+
+  if (provider !== 'local' && !apiKey) {
+    showToast('请先填入 API Key，或切换到「本地模式」', 'error');
+    return;
+  }
+
+  // 显示加载
+  document.getElementById('loadingOverlay').classList.add('show');
+  document.getElementById('btnGenerate').disabled = true;
+  document.getElementById('emptyState').style.display = 'none';
+
+  // 轮播加载文字
+  let msgIdx = 0;
+  const msgTimer = setInterval(() => {
+    msgIdx = (msgIdx + 1) % loadingMsgs.length;
+    document.getElementById('loadingSub').textContent = loadingMsgs[msgIdx];
+  }, 1200);
+
+  try {
+    let result;
+    
+    if (provider === 'local') {
+      // 本地模式：模拟延迟
+      await new Promise(r => setTimeout(r, 1500));
+      result = generateLocalContent(topic);
+    } else {
+      // AI模式
+      const prompt = buildPrompt(topic);
+      const rawText = await callAI(prompt);
+      result = parseAIResponse(rawText);
+      // 保存API Key
+      localStorage.setItem('xhs_api_key', apiKey);
+    }
+
+    generatedContent = result;
+    renderPreview(result);
+    showToast('? 生成成功！', 'success');
+
+  } catch(e) {
+    console.error(e);
+    showToast(`生成失败：${e.message}`, 'error');
+    document.getElementById('emptyState').style.display = 'flex';
+  } finally {
+    clearInterval(msgTimer);
+    document.getElementById('loadingOverlay').classList.remove('show');
+    document.getElementById('btnGenerate').disabled = false;
+  }
+}
+
+// ========== 渲染预览 ==========
+function renderPreview({ title, body, tags }) {
+  document.getElementById('previewArea').style.display = 'block';
+  document.getElementById('emptyState').style.display = 'none';
+  
+  document.getElementById('previewTitle').textContent = title;
+  document.getElementById('previewBody').textContent = body;
+  
+  const tagsEl = document.getElementById('previewTags');
+  tagsEl.innerHTML = tags.map(t => `<span class="xhs-tag">${t}</span>`).join('');
+
+  const fullText = `${title}\n\n${body}\n\n${tags.join(' ')}`;
+  document.getElementById('textForCopy').textContent = fullText;
+
+  // 启用复制按钮
+  document.getElementById('btnCopyAll').disabled = false;
+  document.getElementById('btnCopyTags').disabled = false;
+
+  // 滚动到预览
+  document.getElementById('previewArea').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ========== 复制功能 ==========
+async function copyContent(type) {
+  if (!generatedContent.title) return;
+
+  let text = '';
+  let btnId = '';
+
+  if (type === 'all') {
+    text = `${generatedContent.title}\n\n${generatedContent.body}\n\n${generatedContent.tags.join(' ')}`;
+    btnId = 'btnCopyAll';
+  } else {
+    text = generatedContent.tags.join(' ');
+    btnId = 'btnCopyTags';
+  }
+
+  try {
+    await navigator.clipboard.writeText(text);
+    const btn = document.getElementById(btnId);
+    const original = btn.innerHTML;
+    btn.innerHTML = '? 已复制';
+    btn.classList.add('copied');
+    setTimeout(() => {
+      btn.innerHTML = original;
+      btn.classList.remove('copied');
+    }, 2000);
+    showToast(type === 'all' ? '全文已复制，去小红书粘贴发布吧！' : '标签已复制！', 'success');
+  } catch(e) {
+    // 降级方案
+    const el = document.createElement('textarea');
+    el.value = text;
+    document.body.appendChild(el);
+    el.select();
+    document.execCommand('copy');
+    document.body.removeChild(el);
+    showToast('已复制！', 'success');
+  }
+}
+
+// 回车快捷键
+document.addEventListener('keydown', (e) => {
+  if (e.ctrlKey && e.key === 'Enter') generate();
+});
+</script>
+
+</body>
+</html>
